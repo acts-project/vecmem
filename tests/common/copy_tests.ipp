@@ -761,3 +761,88 @@ TEST_P(copy_tests, event_query) {
     EXPECT_EQ(expected_size, size.unsafe_get());
     EXPECT_EQ(expected_size, size.get());
 }
+
+/// Test that create_event() returns a valid event even without prior operations
+TEST_P(copy_tests, create_event_without_operations) {
+
+    // Call create_event() without any prior copy or memset operations.
+    // This should still return a valid event that can be waited on.
+    auto event = main_copy().create_event();
+    ASSERT_NE(event, nullptr);
+
+    // Readiness query must be callable at any time.
+    EXPECT_NO_THROW(std::ignore = event->is_ready());
+
+    // Waiting must always make the event ready.
+    EXPECT_NO_THROW(event->wait());
+    EXPECT_TRUE(event->is_ready());
+}
+
+/// Test that create_event() can synchronize with prior operations
+TEST_P(copy_tests, create_event_after_operations) {
+
+    // Perform some operations that generate events, but don't wait on them.
+    // Size for the 1-dimensional buffer(s).
+    static const unsigned int BUFFER_SIZE = 10;
+
+    vecmem::data::vector_buffer<int> device_buffer(BUFFER_SIZE, main_mr());
+    vecmem::vector<int> host_vector(host_mr_ptr());
+    main_copy().setup(device_buffer)->ignore();
+    main_copy().memset(device_buffer, 5)->ignore();
+    main_copy()(device_buffer, host_vector)->ignore();
+
+    // Now create an event that should synchronize with the prior operations.
+    auto event = main_copy().create_event();
+    ASSERT_NE(event, nullptr);
+    event->wait();
+    EXPECT_TRUE(event->is_ready());
+
+    EXPECT_EQ(host_vector.size(), BUFFER_SIZE);
+    static const int REFERENCE = 0x05050505;
+    for (int value : host_vector) {
+        EXPECT_EQ(value, REFERENCE);
+    }
+}
+
+/// Test typeless methods
+TEST_P(copy_tests, typeless_methods) {
+
+    // Test typeless_copy with 1D buffers
+    static const unsigned int BUFFER_SIZE = 10;
+
+    // Create a source buffer on the host
+    std::vector<int> host_source(BUFFER_SIZE);
+    for (unsigned int i = 0; i < BUFFER_SIZE; ++i) {
+        host_source[i] = static_cast<int>(i * 42);
+    }
+
+    // Allocate device buffer
+    vecmem::data::vector_buffer<int> device_buffer(BUFFER_SIZE, main_mr());
+    main_copy().setup(device_buffer)->wait();
+
+    // Test typeless_copy: copy from host to device
+    main_copy().typeless_copy(BUFFER_SIZE * sizeof(int), host_source.data(),
+                              device_buffer.ptr(),
+                              vecmem::copy::type::host_to_device);
+
+    // Copy back to host to verify
+    vecmem::vector<int> host_result(host_mr_ptr());
+    main_copy()(device_buffer, host_result)->wait();
+    EXPECT_EQ(host_result.size(), BUFFER_SIZE);
+    for (unsigned int i = 0; i < BUFFER_SIZE; ++i) {
+        EXPECT_EQ(host_result[i], host_source[i]);
+    }
+
+    // Test typeless_memset
+    main_copy().typeless_memset(BUFFER_SIZE * sizeof(int), device_buffer.ptr(),
+                                5);
+
+    // Copy back and verify memset
+    vecmem::vector<int> host_memset_result(host_mr_ptr());
+    main_copy()(device_buffer, host_memset_result)->wait();
+    EXPECT_EQ(host_memset_result.size(), BUFFER_SIZE);
+    static const int REFERENCE = 0x05050505;
+    for (int value : host_memset_result) {
+        EXPECT_EQ(value, REFERENCE);
+    }
+}
