@@ -152,8 +152,10 @@ copy::event_type async_copy::do_create_event() const {
     // be waited on.
     if (events.empty()) {
         events.push_back(
-            details::get_queue(queue()).submit([](::sycl::handler&) {
-                // No-op just a synchronization point
+            details::get_queue(queue()).submit([](::sycl::handler& h) {
+                h.single_task([=]() {
+                    // Empty kernel, just a synchronization point
+                });
             }));
     }
 
