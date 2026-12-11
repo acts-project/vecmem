@@ -49,7 +49,7 @@ jobs:
         shell: bash
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     # Run the CMake configuration.
     - name: Configure
       run: |
@@ -70,7 +70,7 @@ jobs:
     # preserve file permissions, which the test executables need.)
     - name: Pack
       run: tar czf build.tar.gz build
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v7
       with:
         name: build-${{ matrix.PLATFORM.NAME }}
         path: build.tar.gz
@@ -124,8 +124,8 @@ jobs:
     steps:
     # The source tree needs to be in the same place as during the build, since
     # the CMake/CTest configuration refers to it with absolute paths.
-    - uses: actions/checkout@v4
-    - uses: actions/download-artifact@v4
+    - uses: actions/checkout@v7
+    - uses: actions/download-artifact@v8
       with:
         name: build-${{ matrix.PLATFORM.NAME }}
     - name: Unpack
