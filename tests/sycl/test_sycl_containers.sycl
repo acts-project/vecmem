@@ -357,7 +357,7 @@ TEST_F(sycl_containers_test, atomic_local_ref) {
                     if (item.get_local_linear_id() == 0) {
                         shared[0] = 0;
                     }
-                    item.barrier();
+                    ::sycl::group_barrier(item.get_group());
 
                     // Perform basic atomic operations on local memory.
                     vecmem::device_atomic_ref<
@@ -369,7 +369,7 @@ TEST_F(sycl_containers_test, atomic_local_ref) {
                     atom.fetch_or(0x00000000);
 
                     // Wait for work to be done
-                    item.barrier();
+                    ::sycl::group_barrier(item.get_group());
 
                     // Write result to global memory
                     if (item.get_local_linear_id() == 0) {
