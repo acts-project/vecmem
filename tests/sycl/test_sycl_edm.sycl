@@ -24,6 +24,11 @@
 // GoogleTest include(s).
 #include <gtest/gtest.h>
 
+using simple_soa_size_type =
+    vecmem::testing::simple_soa_container::device::size_type;
+using jagged_soa_size_type =
+    vecmem::testing::jagged_soa_container::device::size_type;
+
 /// SYCL queue to use in the tests.
 static ::sycl::queue queue;
 
@@ -45,7 +50,8 @@ bool syclSimpleFill(vecmem::testing::simple_soa_container::view view) {
             h.parallel_for<class edm_simple_fill>(
                 ::sycl::range<1>{view.capacity()}, [view](::sycl::id<1> id) {
                     vecmem::testing::simple_soa_container::device device{view};
-                    vecmem::testing::fill(id[0], device);
+                    vecmem::testing::fill(
+                        static_cast<simple_soa_size_type>(id[0]), device);
                 });
         })
         .wait_and_throw();
@@ -65,7 +71,8 @@ bool syclJaggedFill(vecmem::testing::jagged_soa_container::view view) {
             h.parallel_for<class edm_jagged_fill>(
                 ::sycl::range<1>{view.capacity()}, [view](::sycl::id<1> id) {
                     vecmem::testing::jagged_soa_container::device device{view};
-                    vecmem::testing::fill(id[0], device);
+                    vecmem::testing::fill(
+                        static_cast<jagged_soa_size_type>(id[0]), device);
                 });
         })
         .wait_and_throw();
@@ -80,7 +87,8 @@ bool syclSimpleModify(vecmem::testing::simple_soa_container::view view) {
             h.parallel_for<class edm_simple_modify>(
                 ::sycl::range<1>{view.capacity()}, [view](::sycl::id<1> id) {
                     vecmem::testing::simple_soa_container::device device{view};
-                    vecmem::testing::modify(id[0], device);
+                    vecmem::testing::modify(
+                        static_cast<simple_soa_size_type>(id[0]), device);
                 });
         })
         .wait_and_throw();
@@ -100,7 +108,8 @@ bool syclJaggedModify(vecmem::testing::jagged_soa_container::view view) {
             h.parallel_for<class edm_jagged_modify>(
                 ::sycl::range<1>{view.capacity()}, [view](::sycl::id<1> id) {
                     vecmem::testing::jagged_soa_container::device device{view};
-                    vecmem::testing::modify(id[0], device);
+                    vecmem::testing::modify(
+                        static_cast<jagged_soa_size_type>(id[0]), device);
                 });
         })
         .wait_and_throw();

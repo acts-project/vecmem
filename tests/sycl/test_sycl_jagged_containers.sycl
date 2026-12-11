@@ -29,6 +29,9 @@
 // System include(s).
 #include <cassert>
 
+using jagged_size_type = vecmem::jagged_device_vector<int>::size_type;
+using vector_size_type = vecmem::device_vector<int>::size_type;
+
 /// Test fixture for the on-device vecmem jagged container tests
 class sycl_jagged_containers_test : public testing::Test {
 
@@ -78,10 +81,10 @@ public:
     void operator()(::sycl::id<1> id) const {
 
         // Check if anything needs to be done.
-        const std::size_t i = id[0];
-        if (i >= m_input.size()) {
+        if (id[0] >= m_input.size()) {
             return;
         }
+        const auto i = static_cast<jagged_size_type>(id[0]);
 
         // Create the helper containers.
         const vecmem::device_array<const int, 2> constants(m_constants);
@@ -93,8 +96,7 @@ public:
 
         // Perform the requested linear transformation on all elements of a
         // given "internal vector".
-        for (vecmem::device_vector<const int>::size_type j = 0;
-             j < input[i].size(); ++j) {
+        for (vector_size_type j = 0; j < input[i].size(); ++j) {
             output[i][j] = input[i][j] * constants[0] + constants[1];
         }
     }
@@ -104,7 +106,7 @@ private:
     vecmem::data::vector_view<const int> m_constants;
     /// Input data used in the transformation
     vecmem::data::jagged_vector_view<const int> m_input;
-    /// The output data of the tranformation
+    /// The output data of the transformation
     vecmem::data::jagged_vector_view<int> m_output;
 
 };  // class LinearTransformKernel
@@ -121,10 +123,10 @@ public:
     void operator()(::sycl::id<1> id) const {
 
         // Check if anything needs to be done.
-        const std::size_t i = id[0];
-        if (i >= m_data.size()) {
+        if (id[0] >= m_data.size()) {
             return;
         }
+        const auto i = static_cast<jagged_size_type>(id[0]);
 
         // Create the vector object.
         vecmem::jagged_device_vector<int> data(m_data);
@@ -161,10 +163,10 @@ public:
     void operator()(::sycl::id<1> id) const {
 
         // Check if anything needs to be done.
-        const std::size_t i = id[0];
-        if (i >= m_view.size()) {
+        if (id[0] >= m_view.size()) {
             return;
         }
+        const auto i = static_cast<jagged_size_type>(id[0]);
 
         // Create a device vector on top of the view.
         vecmem::jagged_device_vector<int> vec(m_view);
@@ -416,18 +418,20 @@ TEST_F(sycl_jagged_containers_test, filter) {
                         return;
                     }
 
+                    const auto outer_index =
+                        static_cast<jagged_size_type>(id[0]);
+                    const auto inner_index =
+                        static_cast<vector_size_type>(id[1]);
+
                     // Set up the vector objects.
                     const vecmem::jagged_device_vector<const int> inputvec(
                         input);
                     vecmem::jagged_device_vector<int> outputvec(output);
 
                     // Keep just the odd elements.
-                    const int value = inputvec[static_cast<
-                        vecmem::jagged_device_vector<const int>::size_type>(
-                        id[0])][static_cast<vecmem::device_vector<const int>::
-                                                size_type>(id[1])];
+                    const int value = inputvec[outer_index][inner_index];
                     if ((value % 2) != 0) {
-                        outputvec.at(id[0]).push_back(value);
+                        outputvec.at(outer_index).push_back(value);
                     }
                 });
         })
