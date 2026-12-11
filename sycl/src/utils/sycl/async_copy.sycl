@@ -142,10 +142,23 @@ void async_copy::do_memset(std::size_t size, void* ptr, int value) const {
 
 copy::event_type async_copy::do_create_event() const {
 
-    // Construct an event object out of all of the events collected.
-    auto result = std::make_unique<::sycl_event>(m_impl->m_events);
+    // Collect any pending events.
+    auto events = m_impl->m_events;
     // Forget about the events in this object.
     m_impl->m_events.clear();
+
+    // If no events were collected, create a synchronization point by submitting
+    // an empty task to the queue, so the created event is always valid and can
+    // be waited on.
+    if (events.empty()) {
+        events.push_back(
+            details::get_queue(queue()).submit([](::sycl::handler&) {
+                // No-op just a synchronization point
+            }));
+    }
+
+    // Construct an event object out of all of the events collected.
+    auto result = std::make_unique<::sycl_event>(events);
     // Return the event object.
     return result;
 }
