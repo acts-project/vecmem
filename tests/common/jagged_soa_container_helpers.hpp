@@ -14,7 +14,8 @@ namespace testing {
 
 /// Fill a device container with some dummy data
 VECMEM_HOST_AND_DEVICE
-inline void fill(unsigned int i, jagged_soa_container::device& obj) {
+inline void fill(jagged_soa_container::device::size_type i,
+                 jagged_soa_container::device& obj) {
 
     // In the first thread modify the scalars.
     if (i == 0) {
@@ -40,7 +41,8 @@ inline void fill(unsigned int i, jagged_soa_container::device& obj) {
 
 /// Modify the contents of a device container
 VECMEM_HOST_AND_DEVICE
-inline void modify(unsigned int i, jagged_soa_container::device& obj) {
+inline void modify(jagged_soa_container::device::size_type i,
+                   jagged_soa_container::device& obj) {
 
     // In the first thread modify the scalars.
     if (i == 0) {
